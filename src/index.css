@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;:root {
+  --bg-primary: #0a0a0b;
+  --bg-secondary: #141417;
+  --bg-elevated: #1c1c20;
+  --bg-card: #222226;
+  --bg-card-hover: #2a2a2f;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-soft: rgba(255, 255, 255, 0.1);
+  --accent-burgundy: #8b2635;
+  --accent-burgundy-deep: #5c1a24;
+  --accent-burgundy-soft: #a83a4a;
+  --accent-rose: #c9a0a0;
+  --accent-rose-soft: #d4b5b5;
+  --accent-gold: #c9a876;
+  --text-primary: #f5f0eb;
+  --text-secondary: #a8a3a0;
+  --text-muted: #6b6865;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-height: 72px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: fixed;
+  width: 100%;
+}
+
+#root {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+button, input, textarea {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+::-webkit-scrollbar { width: 0; height: 0; }
+
+.serif { font-family: 'Georgia', 'Times New Roman', serif; font-style: italic; }
