@@ -1,6 +1,8 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { uploadImage } from '@/lib/cloudinary';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { Plus, Upload, X, Loader2 } from 'lucide-react';
 
 interface Photo {
@@ -8,6 +10,7 @@ interface Photo {
   url: string;
   caption: string;
   date: string;
+  author: string;
 }
 
 export const Photos = () => {
@@ -17,6 +20,27 @@ export const Photos = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Загружаем фото из базы при открытии страницы
+  useEffect(() => {
+    const q = query(collection(db, 'photos'), orderBy('createdAt', 'desc'));
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const photosData: Photo[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          url: data.url,
+          caption: data.caption || 'Без подписи',
+          date: data.date || new Date().toISOString().split('T')[0],
+          author: data.author || 'me',
+        };
+      });
+      setPhotos(photosData);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -30,16 +54,19 @@ export const Photos = () => {
 
     setUploading(true);
     try {
+      // 1. Загружаем фото в Cloudinary
       const result = await uploadImage(selectedFile);
       
-      const newPhoto: Photo = {
-        id: result.public_id,
+      // 2. Сохраняем данные о фото в Firebase
+      await addDoc(collection(db, 'photos'), {
         url: result.secure_url,
+        publicId: result.public_id,
         caption: caption || 'Без подписи',
+        author: 'me',
         date: new Date().toISOString().split('T')[0],
-      };
+        createdAt: new Date(),
+      });
 
-      setPhotos([newPhoto, ...photos]);
       setSelectedFile(null);
       setCaption('');
       setShowUpload(false);
