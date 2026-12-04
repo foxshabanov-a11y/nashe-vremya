@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Pin, X, Trash2 } from 'lucide-react';
+import { Plus, X, Trash2, Pencil, Save, XCircle } from 'lucide-react';
 import { Note } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
-import { getTelegramUser, getUserAvatar, getUserInitials, getUserName } from '@/lib/auth';
+import { collection, addDoc, query, orderBy, onSnapshot, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import { getTelegramUser, getUserAvatar, getUserName } from '@/lib/auth';
 
 export const Notes = () => {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -12,6 +12,12 @@ export const Notes = () => {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
+  
+  // Редактирование
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  
   const currentUser = getTelegramUser();
 
   useEffect(() => {
@@ -70,36 +76,41 @@ export const Notes = () => {
     }
   };
 
-  const Avatar = ({ url, name, size = 24 }: { url?: string; name: string; size?: number }) => {
+  const startEditing = (note: Note) => {
+    setEditingId(note.id);
+    setEditTitle(note.title);
+    setEditContent(note.content);
+  };
+
+  const cancelEditing = () => {
+    setEditingId(null);
+    setEditTitle('');
+    setEditContent('');
+  };
+
+  const saveEdit = async () => {
+    if (!editingId || !editTitle.trim() || !editContent.trim()) return;
+    
+    try {
+      await updateDoc(doc(db, 'notes', editingId), {
+        title: editTitle.trim(),
+        content: editContent.trim(),
+      });
+      cancelEditing();
+    } catch (error) {
+      console.error('Error updating note:', error);
+      alert('Ошибка обновления');
+    }
+  };
+
+  const Avatar = ({ url, name, size = 22 }: { url?: string; name: string; size?: number }) => {
     if (url) {
       return (
-        <img
-          src={url}
-          alt={name}
-          style={{
-            width: `${size}px`,
-            height: `${size}px`,
-            borderRadius: '50%',
-            objectFit: 'cover',
-            border: '2px solid rgba(201, 160, 160, 0.3)',
-          }}
-        />
+        <img src={url} alt={name} style={{ width: `${size}px`, height: `${size}px`, borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(201, 160, 160, 0.3)' }} />
       );
     }
     return (
-      <div style={{
-        width: `${size}px`,
-        height: `${size}px`,
-        borderRadius: '50%',
-        background: 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'white',
-        fontSize: `${size * 0.45}px`,
-        fontWeight: 600,
-        border: '2px solid rgba(201, 160, 160, 0.3)',
-      }}>
+      <div style={{ width: `${size}px`, height: `${size}px`, borderRadius: '50%', background: 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: `${size * 0.45}px`, fontWeight: 600, border: '2px solid rgba(201, 160, 160, 0.3)' }}>
         {name.charAt(0).toUpperCase()}
       </div>
     );
@@ -144,31 +155,82 @@ export const Notes = () => {
             <p style={{ color: '#666', fontSize: '12px', marginTop: '8px' }}>Нажми + чтобы добавить первую</p>
           </div>
         ) : (
-          notes.map((note, i) => (
-            <motion.div
-              key={note.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.03 }}
-              style={{ background: '#24242a', borderRadius: '12px', padding: '14px', border: '1px solid #333', position: 'relative' }}
-            >
-              <button
-                onClick={() => handleDelete(note.id)}
-                style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(239, 68, 68, 0.1)', border: 'none', borderRadius: '8px', padding: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          notes.map((note, i) => {
+            const isEditing = editingId === note.id;
+            return (
+              <motion.div
+                key={note.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03 }}
+                style={{ background: '#24242a', borderRadius: '12px', padding: '14px', border: isEditing ? '1px solid #c9a0a0' : '1px solid #333', position: 'relative' }}
               >
-                <Trash2 size={14} color="#ef4444" />
-              </button>
-              <h3 style={{ fontSize: '17px', fontWeight: 400, marginBottom: '8px', color: 'white', fontFamily: 'serif', paddingRight: '30px' }}>{note.title}</h3>
-              <p style={{ fontSize: '13px', color: '#aaa', lineHeight: 1.5, marginBottom: '12px', whiteSpace: 'pre-wrap' }}>{note.content}</p>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                <span style={{ fontSize: '11px', color: '#666' }}>{note.date}</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '11px', color: '#888' }}>{note.authorName || (note.author === 'me' ? 'Я' : 'Ты')}</span>
-                  <Avatar url={note.authorAvatar} name={note.authorName || 'Я'} size={22} />
+                {/* Кнопки действий */}
+                <div style={{ position: 'absolute', top: '10px', right: '10px', display: 'flex', gap: '6px' }}>
+                  {!isEditing && (
+                    <>
+                      <button
+                        onClick={() => startEditing(note)}
+                        style={{ background: 'rgba(59, 130, 246, 0.1)', border: 'none', borderRadius: '8px', padding: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        <Pencil size={14} color="#3b82f6" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(note.id)}
+                        style={{ background: 'rgba(239, 68, 68, 0.1)', border: 'none', borderRadius: '8px', padding: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        <Trash2 size={14} color="#ef4444" />
+                      </button>
+                    </>
+                  )}
                 </div>
-              </div>
-            </motion.div>
-          ))
+
+                {isEditing ? (
+                  // Режим редактирования
+                  <div>
+                    <input
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      style={{ width: '100%', padding: '10px', borderRadius: '8px', background: '#1a1a1f', border: '1px solid #333', color: 'white', fontSize: '15px', fontWeight: 500, boxSizing: 'border-box', marginBottom: '10px', paddingRight: '70px' }}
+                    />
+                    <textarea
+                      value={editContent}
+                      onChange={(e) => setEditContent(e.target.value)}
+                      rows={4}
+                      style={{ width: '100%', padding: '10px', borderRadius: '8px', background: '#1a1a1f', border: '1px solid #333', color: 'white', fontSize: '13px', boxSizing: 'border-box', marginBottom: '12px', resize: 'none', fontFamily: 'inherit' }}
+                    />
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      <button
+                        onClick={saveEdit}
+                        style={{ padding: '10px', borderRadius: '8px', background: '#3b82f6', border: 'none', color: 'white', fontSize: '13px', fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                      >
+                        <Save size={14} /> Сохранить
+                      </button>
+                      <button
+                        onClick={cancelEditing}
+                        style={{ padding: '10px', borderRadius: '8px', background: 'transparent', border: '1px solid #333', color: '#888', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                      >
+                        <XCircle size={14} /> Отмена
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  // Обычный режим
+                  <>
+                    <h3 style={{ fontSize: '17px', fontWeight: 400, marginBottom: '8px', color: 'white', fontFamily: 'serif', paddingRight: '70px' }}>{note.title}</h3>
+                    <p style={{ fontSize: '13px', color: '#aaa', lineHeight: 1.5, marginBottom: '12px', whiteSpace: 'pre-wrap' }}>{note.content}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                      <span style={{ fontSize: '11px', color: '#666' }}>{note.date}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '11px', color: '#888' }}>{note.authorName || (note.author === 'me' ? 'Я' : 'Ты')}</span>
+                        <Avatar url={note.authorAvatar} name={note.authorName || 'Я'} size={22} />
+                      </div>
+                    </div>
+                  </>
+                )}
+              </motion.div>
+            );
+          })
         )}
       </div>
     </div>
