@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Pin, X } from 'lucide-react';
+import { Plus, Pin, X, Trash2 } from 'lucide-react';
 import { Note } from '@/types';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
 
 export const Notes = () => {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -55,6 +55,17 @@ export const Notes = () => {
     }
   };
 
+  const handleDelete = async (noteId: string) => {
+    if (!confirm('Удалить заметку?')) return;
+    
+    try {
+      await deleteDoc(doc(db, 'notes', noteId));
+    } catch (error) {
+      console.error('Error deleting note:', error);
+      alert('Ошибка удаления');
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -96,7 +107,14 @@ export const Notes = () => {
         ) : (
           notes.map((note, i) => (
             <motion.div key={note.id} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-[var(--radius-lg)] p-5 relative" style={{ background: note.pinned ? 'linear-gradient(145deg, rgba(139, 38, 53, 0.12) 0%, rgba(28, 28, 32, 0.8) 100%)' : 'var(--bg-card)', border: note.pinned ? '1px solid rgba(139, 38, 53, 0.25)' : '1px solid var(--border-subtle)' }}>
-              {note.pinned && <div className="absolute top-4 right-4"><Pin size={14} fill="var(--accent-rose)" color="var(--accent-rose)" /></div>}
+              {note.pinned && <div className="absolute top-4 right-12"><Pin size={14} fill="var(--accent-rose)" color="var(--accent-rose)" /></div>}
+              <button
+                onClick={() => handleDelete(note.id)}
+                className="absolute top-4 right-4 p-1.5 rounded-full"
+                style={{ background: 'rgba(239, 68, 68, 0.1)' }}
+              >
+                <Trash2 size={14} color="#ef4444" />
+              </button>
               <h3 className="serif text-xl font-light mb-2 pr-6 text-[var(--text-primary)]">{note.title}</h3>
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">{note.content}</p>
               <div className="flex items-center justify-between mt-4 pt-3 border-t border-[var(--border-subtle)]">
