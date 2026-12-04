@@ -2,8 +2,8 @@ import { useEffect, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { uploadImage } from '@/lib/cloudinary';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
-import { Plus, Upload, X, Loader2 } from 'lucide-react';
+import { collection, addDoc, query, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
+import { Plus, Upload, X, Loader2, Trash2 } from 'lucide-react';
 
 interface Photo {
   id: string;
@@ -21,7 +21,6 @@ export const Photos = () => {
   const [caption, setCaption] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Загружаем фото из базы при открытии страницы
   useEffect(() => {
     const q = query(collection(db, 'photos'), orderBy('createdAt', 'desc'));
     
@@ -54,10 +53,8 @@ export const Photos = () => {
 
     setUploading(true);
     try {
-      // 1. Загружаем фото в Cloudinary
       const result = await uploadImage(selectedFile);
       
-      // 2. Сохраняем данные о фото в Firebase
       await addDoc(collection(db, 'photos'), {
         url: result.secure_url,
         publicId: result.public_id,
@@ -75,6 +72,17 @@ export const Photos = () => {
       alert('Ошибка загрузки фото');
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleDelete = async (photoId: string) => {
+    if (!confirm('Удалить фото?')) return;
+    
+    try {
+      await deleteDoc(doc(db, 'photos', photoId));
+    } catch (error) {
+      console.error('Error deleting photo:', error);
+      alert('Ошибка удаления');
     }
   };
 
@@ -176,9 +184,16 @@ export const Photos = () => {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
-              className="rounded-[var(--radius-lg)] overflow-hidden"
+              className="rounded-[var(--radius-lg)] overflow-hidden relative"
               style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
             >
+              <button
+                onClick={() => handleDelete(photo.id)}
+                className="absolute top-3 right-3 p-2 rounded-full z-10"
+                style={{ background: 'rgba(0, 0, 0, 0.6)' }}
+              >
+                <Trash2 size={16} color="#ef4444" />
+              </button>
               <img
                 src={photo.url}
                 alt={photo.caption}
