@@ -1,8 +1,7 @@
 import { motion } from 'framer-motion';
-import { ReactNode } from 'react';
 
 interface PageTransitionProps {
-  children: ReactNode;
+  children: React.ReactNode;
   pageKey: string;
 }
 
@@ -13,8 +12,8 @@ export const PageTransition = ({ children, pageKey }: PageTransitionProps) => {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
-      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="h-full"
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+      style={{ minHeight: '100vh' }}
     >
       {children}
     </motion.div>
