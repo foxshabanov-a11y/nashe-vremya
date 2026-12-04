@@ -295,25 +295,60 @@ export const Home = () => {
       <div style={{ position: 'relative', zIndex: 1 }}>
         {/* Заголовок */}
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-          <h1 style={{ 
-            fontSize: '36px', 
-            fontWeight: 200, 
-            background: 'linear-gradient(135deg, #f5f0eb 0%, #c9a0a0 50%, #8b2635 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            margin: '0 0 8px 0', 
-            fontFamily: 'serif',
-            textShadow: '0 2px 20px rgba(201, 160, 160, 0.3)',
-            letterSpacing: '-1px'
-          }}>Наше время</h1>
-          <p style={{ 
-            fontSize: '13px', 
-            color: 'rgba(255,255,255,0.5)', 
-            margin: 0,
-            letterSpacing: '1px'
-          }}>Два наших отсчёта</p>
-        </div>
+  {/* Аватарки */}
+  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+    <div style={{
+      width: '56px',
+      height: '56px',
+      borderRadius: '50%',
+      background: 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: 'white',
+      fontSize: '24px',
+      fontWeight: 600,
+      border: '3px solid rgba(201, 160, 160, 0.4)',
+      boxShadow: '0 4px 15px rgba(139, 38, 53, 0.4)',
+    }}>
+      {getUserName().charAt(0).toUpperCase()}
+    </div>
+    <div style={{ fontSize: '20px', color: '#c9a0a0' }}>💕</div>
+    <div style={{
+      width: '56px',
+      height: '56px',
+      borderRadius: '50%',
+      background: 'linear-gradient(135deg, #c9a0a0 0%, #8b2635 100%)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: 'white',
+      fontSize: '24px',
+      fontWeight: 600,
+      border: '3px solid rgba(201, 160, 160, 0.4)',
+      boxShadow: '0 4px 15px rgba(139, 38, 53, 0.4)',
+    }}>
+      ♥
+    </div>
+  </div>
+  <h1 style={{ 
+    fontSize: '36px', 
+    fontWeight: 200, 
+    background: 'linear-gradient(135deg, #f5f0eb 0%, #c9a0a0 50%, #8b2635 100%)',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+    backgroundClip: 'text',
+    margin: '0 0 8px 0', 
+    fontFamily: 'serif',
+    letterSpacing: '-1px'
+  }}>Наше время</h1>
+  <p style={{ 
+    fontSize: '13px', 
+    color: 'rgba(255,255,255,0.5)', 
+    margin: 0,
+    letterSpacing: '1px'
+  }}>Два наших отсчёта</p>
+</div>
 
         {/* ВЕРХНИЙ БЛОК: Обратный отсчёт ДО даты */}
         <div style={{ 
