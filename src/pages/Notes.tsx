@@ -4,6 +4,7 @@ import { Plus, Pin, X, Trash2 } from 'lucide-react';
 import { Note } from '@/types';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, query, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
+import { getTelegramUser, getUserAvatar, getUserInitials, getUserName } from '@/lib/auth';
 
 export const Notes = () => {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -11,6 +12,7 @@ export const Notes = () => {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
+  const currentUser = getTelegramUser();
 
   useEffect(() => {
     const q = query(collection(db, 'notes'), orderBy('createdAt', 'desc'));
@@ -24,6 +26,8 @@ export const Notes = () => {
           content: data.content,
           date: data.createdAt?.toDate().toISOString().split('T')[0] || new Date().toISOString().split('T')[0],
           author: data.author || 'me',
+          authorName: data.authorName || '',
+          authorAvatar: data.authorAvatar || '',
           pinned: data.pinned || false,
         };
       });
@@ -41,7 +45,9 @@ export const Notes = () => {
       await addDoc(collection(db, 'notes'), {
         title,
         content,
-        author: 'me',
+        author: currentUser?.id ? String(currentUser.id) : 'me',
+        authorName: getUserName(),
+        authorAvatar: getUserAvatar() || '',
         pinned: false,
         createdAt: new Date(),
       });
@@ -51,77 +57,115 @@ export const Notes = () => {
       setShowForm(false);
     } catch (error) {
       console.error('Error saving note:', error);
-      alert('Ошибка сохранения: ' + (error as Error).message);
+      alert('Ошибка сохранения');
     }
   };
 
   const handleDelete = async (noteId: string) => {
     if (!confirm('Удалить заметку?')) return;
-    
     try {
       await deleteDoc(doc(db, 'notes', noteId));
     } catch (error) {
-      console.error('Error deleting note:', error);
-      alert('Ошибка удаления');
+      console.error('Error:', error);
     }
   };
 
-  if (loading) {
+  const Avatar = ({ url, name, size = 24 }: { url?: string; name: string; size?: number }) => {
+    if (url) {
+      return (
+        <img
+          src={url}
+          alt={name}
+          style={{
+            width: `${size}px`,
+            height: `${size}px`,
+            borderRadius: '50%',
+            objectFit: 'cover',
+            border: '2px solid rgba(201, 160, 160, 0.3)',
+          }}
+        />
+      );
+    }
     return (
-      <div className="flex items-center justify-center h-full">
-        <p className="text-[var(--text-secondary)]">Загрузка...</p>
+      <div style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: '50%',
+        background: 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'white',
+        fontSize: `${size * 0.45}px`,
+        fontWeight: 600,
+        border: '2px solid rgba(201, 160, 160, 0.3)',
+      }}>
+        {name.charAt(0).toUpperCase()}
       </div>
     );
+  };
+
+  if (loading) {
+    return <div style={{ padding: '40px', textAlign: 'center', color: '#888' }}>Загрузка...</div>;
   }
 
   return (
-    <div className="relative">
-      <div className="px-6 pt-10 pb-4 flex items-center justify-between">
+    <div style={{ padding: '20px 16px 100px 16px', minHeight: '100vh', background: '#1a1a1f' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div>
-          <h1 className="serif text-3xl font-light" style={{ background: 'linear-gradient(135deg, #f5f0eb 0%, #c9a0a0 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Заметки</h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">Наши общие мысли</p>
+          <h1 style={{ fontSize: '28px', fontWeight: 300, color: '#c9a0a0', margin: 0, fontFamily: 'serif' }}>Заметки</h1>
+          <p style={{ fontSize: '12px', color: '#888', margin: '4px 0 0 0' }}>Наши общие мысли</p>
         </div>
-        <button onClick={() => setShowForm(true)} className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, var(--accent-burgundy) 0%, var(--accent-burgundy-deep) 100%)' }}>
-          <Plus size={20} color="white" />
+        <button
+          onClick={() => setShowForm(true)}
+          style={{ width: '44px', height: '44px', borderRadius: '22px', background: '#8b2635', border: 'none', color: 'white', fontSize: '24px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          +
         </button>
       </div>
 
       {showForm && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mx-6 mb-4 rounded-[var(--radius-lg)] p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-soft)' }}>
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-medium">Новая заметка</span>
-            <button onClick={() => setShowForm(false)}><X size={18} className="text-[var(--text-muted)]" /></button>
+        <div style={{ background: '#24242a', borderRadius: '12px', padding: '16px', marginBottom: '20px', border: '1px solid #333' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <span style={{ color: '#c9a0a0', fontSize: '16px', fontWeight: 500 }}>Новая заметка</span>
+            <button onClick={() => setShowForm(false)} style={{ background: 'none', border: 'none', color: '#888', fontSize: '20px', cursor: 'pointer', padding: '4px 8px' }}>✕</button>
           </div>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Заголовок" className="w-full px-3 py-2.5 mb-2 rounded-[var(--radius-sm)] text-sm font-medium" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }} />
-          <textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Содержание..." rows={4} className="w-full px-3 py-2.5 mb-3 rounded-[var(--radius-sm)] text-sm resize-none" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }} />
-          <button onClick={handleAdd} className="w-full py-2.5 rounded-[var(--radius-sm)] text-sm font-medium text-white" style={{ background: 'var(--accent-burgundy)' }}>Сохранить</button>
-        </motion.div>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Заголовок" style={{ width: '100%', padding: '12px', borderRadius: '8px', background: '#1a1a1f', border: '1px solid #333', color: 'white', fontSize: '14px', boxSizing: 'border-box', marginBottom: '10px' }} />
+          <textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder="Содержание..." rows={4} style={{ width: '100%', padding: '12px', borderRadius: '8px', background: '#1a1a1f', border: '1px solid #333', color: 'white', fontSize: '14px', boxSizing: 'border-box', marginBottom: '12px', resize: 'none', fontFamily: 'inherit' }} />
+          <button onClick={handleAdd} style={{ width: '100%', padding: '12px', borderRadius: '8px', background: '#8b2635', border: 'none', color: 'white', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}>Сохранить</button>
+        </div>
       )}
 
-      <div className="px-4 space-y-3">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {notes.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-[var(--text-muted)]">Пока нет заметок</p>
-            <p className="text-xs text-[var(--text-muted)] mt-2">Нажми + чтобы добавить первую</p>
+          <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+            <div style={{ fontSize: '48px', marginBottom: '12px' }}>📝</div>
+            <p style={{ color: '#888', fontSize: '14px', margin: 0 }}>Пока нет заметок</p>
+            <p style={{ color: '#666', fontSize: '12px', marginTop: '8px' }}>Нажми + чтобы добавить первую</p>
           </div>
         ) : (
           notes.map((note, i) => (
-            <motion.div key={note.id} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-[var(--radius-lg)] p-5 relative" style={{ background: note.pinned ? 'linear-gradient(145deg, rgba(139, 38, 53, 0.12) 0%, rgba(28, 28, 32, 0.8) 100%)' : 'var(--bg-card)', border: note.pinned ? '1px solid rgba(139, 38, 53, 0.25)' : '1px solid var(--border-subtle)' }}>
-              {note.pinned && <div className="absolute top-4 right-12"><Pin size={14} fill="var(--accent-rose)" color="var(--accent-rose)" /></div>}
+            <motion.div
+              key={note.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.03 }}
+              style={{ background: '#24242a', borderRadius: '12px', padding: '14px', border: '1px solid #333', position: 'relative' }}
+            >
               <button
                 onClick={() => handleDelete(note.id)}
-                className="absolute top-4 right-4 p-1.5 rounded-full"
-                style={{ background: 'rgba(239, 68, 68, 0.1)' }}
+                style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(239, 68, 68, 0.1)', border: 'none', borderRadius: '8px', padding: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <Trash2 size={14} color="#ef4444" />
               </button>
-              <h3 className="serif text-xl font-light mb-2 pr-6 text-[var(--text-primary)]">{note.title}</h3>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap">{note.content}</p>
-              <div className="flex items-center justify-between mt-4 pt-3 border-t border-[var(--border-subtle)]">
-                <span className="text-[11px] text-[var(--text-muted)]">{note.date}</span>
-                <span className="text-[11px] font-medium px-2.5 py-1 rounded-full" style={{ background: note.author === 'me' ? 'rgba(201, 160, 160, 0.15)' : 'rgba(139, 38, 53, 0.2)', color: note.author === 'me' ? 'var(--accent-rose)' : 'var(--accent-rose-soft)' }}>
-                  {note.author === 'me' ? 'я' : 'ты'}
-                </span>
+              <h3 style={{ fontSize: '17px', fontWeight: 400, marginBottom: '8px', color: 'white', fontFamily: 'serif', paddingRight: '30px' }}>{note.title}</h3>
+              <p style={{ fontSize: '13px', color: '#aaa', lineHeight: 1.5, marginBottom: '12px', whiteSpace: 'pre-wrap' }}>{note.content}</p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                <span style={{ fontSize: '11px', color: '#666' }}>{note.date}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '11px', color: '#888' }}>{note.authorName || (note.author === 'me' ? 'Я' : 'Ты')}</span>
+                  <Avatar url={note.authorAvatar} name={note.authorName || 'Я'} size={22} />
+                </div>
               </div>
             </motion.div>
           ))
