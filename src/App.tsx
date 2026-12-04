@@ -9,6 +9,7 @@ import { Messages } from '@/pages/Messages';
 import { Calendar } from '@/pages/Calendar';
 import { Places } from '@/pages/Places';
 import { PageId } from '@/types';
+import { AuthGate } from '@/components/AuthGate';
 
 export const App = () => {
   const [activePage, setActivePage] = useState<PageId>('home');
@@ -25,12 +26,14 @@ export const App = () => {
   };
 
   return (
-    <Layout activePage={activePage} onNavigate={setActivePage}>
-      <AnimatePresence mode="wait">
-        <PageTransition pageKey={activePage}>
-          {renderPage()}
-        </PageTransition>
-      </AnimatePresence>
-    </Layout>
+    <AuthGate>
+      <Layout activePage={activePage} onNavigate={setActivePage}>
+        <AnimatePresence mode="wait">
+          <PageTransition pageKey={activePage}>
+            {renderPage()}
+          </PageTransition>
+        </AnimatePresence>
+      </Layout>
+    </AuthGate>
   );
 };
