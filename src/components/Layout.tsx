@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion';
 import { Heart, Image, FileText, Mail, Calendar, MapPin } from 'lucide-react';
 import { PageId } from '@/types';
+import { Theme } from '@/lib/themes';
 
 interface LayoutProps {
   children: React.ReactNode;
   activePage: PageId;
   onNavigate: (page: PageId) => void;
+  theme: Theme;
 }
 
 const navItems: { id: PageId; label: string; icon: React.ReactNode }[] = [
@@ -17,21 +19,20 @@ const navItems: { id: PageId; label: string; icon: React.ReactNode }[] = [
   { id: 'places', label: 'Места', icon: <MapPin size={20} /> },
 ];
 
-export const Layout = ({ children, activePage, onNavigate }: LayoutProps) => {
+export const Layout = ({ children, activePage, onNavigate, theme }: LayoutProps) => {
   return (
-    <div style={{ minHeight: '100vh', background: '#1a1a1f', paddingBottom: '70px' }}>
+    <div style={{ minHeight: '100vh', background: theme.colors.bgMain, paddingBottom: '70px' }}>
       {children}
 
-      {/* Нижняя навигация */}
       <div
         style={{
           position: 'fixed',
           bottom: 0,
           left: 0,
           right: 0,
-          background: 'rgba(15, 15, 20, 0.95)',
+          background: `${theme.colors.bgMain}f0`,
           backdropFilter: 'blur(20px)',
-          borderTop: '1px solid rgba(255,255,255,0.05)',
+          borderTop: `1px solid ${theme.colors.borderSoft}`,
           display: 'flex',
           justifyContent: 'space-around',
           padding: '8px 4px 12px 4px',
@@ -53,7 +54,7 @@ export const Layout = ({ children, activePage, onNavigate }: LayoutProps) => {
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: '4px',
-                color: isActive ? '#c9a0a0' : '#666',
+                color: isActive ? theme.colors.textSecondary : theme.colors.textMuted,
                 transition: 'all 0.2s ease',
               }}
             >
@@ -82,7 +83,7 @@ export const Layout = ({ children, activePage, onNavigate }: LayoutProps) => {
                     width: '4px',
                     height: '4px',
                     borderRadius: '2px',
-                    background: '#c9a0a0',
+                    background: theme.colors.textSecondary,
                     marginTop: '2px',
                   }}
                   transition={{ type: 'spring', stiffness: 300, damping: 30 }}
