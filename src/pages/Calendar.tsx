@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, query, orderBy, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
 import { Plus, X, Heart, Cake, Calendar, Trash2 } from 'lucide-react';
@@ -40,7 +40,6 @@ export const Calendar = () => {
 
   const handleAddEvent = async () => {
     if (!title.trim() || !eventDate) return;
-
     try {
       await addDoc(collection(db, 'events'), {
         title: title.trim(),
@@ -49,7 +48,6 @@ export const Calendar = () => {
         type,
         createdAt: new Date(),
       });
-
       setTitle('');
       setDescription('');
       setEventDate('');
@@ -76,24 +74,123 @@ export const Calendar = () => {
 
   const getEventTypeIcon = (type: CalendarEvent['type']) => {
     switch (type) {
-      case 'anniversary': return <Heart size={14} />;
-      case 'birthday': return <Cake size={14} />;
-      case 'plan': return <Calendar size={14} />;
-      default: return <Calendar size={14} />;
+      case 'anniversary': return <Heart size={16} />;
+      case 'birthday': return <Cake size={16} />;
+      case 'plan': return <Calendar size={16} />;
+      default: return <Calendar size={16} />;
     }
   };
 
   const getEventTypeColor = (type: CalendarEvent['type']) => {
     switch (type) {
-      case 'anniversary': return 'var(--accent-rose)';
+      case 'anniversary': return '#c9a0a0';
       case 'birthday': return '#f59e0b';
       case 'plan': return '#3b82f6';
-      default: return 'var(--text-muted)';
+      default: return '#888';
     }
   };
 
+  const getEventTypeName = (type: CalendarEvent['type']) => {
+    switch (type) {
+      case 'anniversary': return 'Годовщина';
+      case 'birthday': return 'День рождения';
+      case 'plan': return 'План';
+      default: return 'Другое';
+    }
+  };
+
+  // Форма добавления — просто блок на странице, не модалка
+  if (showForm) {
+    return (
+      <div className="min-h-screen" style={{ background: 'var(--bg-main)' }}>
+        <div className="px-6 pt-10 pb-4 flex items-center justify-between">
+          <button
+            onClick={() => setShowForm(false)}
+            className="flex items-center gap-2 text-sm"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            ← Назад
+          </button>
+          <h1 className="serif text-xl font-light text-[var(--text-primary)]">Новое событие</h1>
+          <div className="w-16" />
+        </div>
+
+        <div className="px-4 space-y-3">
+          <div>
+            <label className="text-xs text-[var(--text-secondary)] mb-1 block">Дата</label>
+            <input
+              type="date"
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+              className="w-full px-3 py-3 rounded-lg text-sm"
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--text-secondary)] mb-1 block">Название</label>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Например: Годовщина"
+              className="w-full px-3 py-3 rounded-lg text-sm"
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--text-secondary)] mb-1 block">Описание (необязательно)</label>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Дополнительная информация"
+              className="w-full px-3 py-3 rounded-lg text-sm"
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+            />
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--text-secondary)] mb-2 block">Тип</label>
+            <div className="grid grid-cols-4 gap-2">
+              {([
+                { type: 'anniversary' as const, icon: <Heart size={16} />, name: 'Годовщина' },
+                { type: 'birthday' as const, icon: <Cake size={16} />, name: 'ДР' },
+                { type: 'plan' as const, icon: <Calendar size={16} />, name: 'План' },
+                { type: 'other' as const, icon: <Calendar size={16} />, name: 'Другое' },
+              ]).map(item => (
+                <button
+                  key={item.type}
+                  onClick={() => setType(item.type)}
+                  className="flex flex-col items-center gap-1 py-3 rounded-lg transition-all"
+                  style={{
+                    background: type === item.type ? 'var(--accent-burgundy)' : 'var(--bg-card)',
+                    border: type === item.type ? 'none' : '1px solid var(--border-subtle)',
+                    color: type === item.type ? 'white' : 'var(--text-primary)',
+                  }}
+                >
+                  {item.icon}
+                  <span className="text-[10px]">{item.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            onClick={handleAddEvent}
+            disabled={!title.trim() || !eventDate}
+            className="w-full py-3 rounded-lg text-sm font-medium text-white disabled:opacity-50 mt-4"
+            style={{ background: 'var(--accent-burgundy)' }}
+          >
+            Сохранить
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Основной экран — список событий
   return (
-    <div className="relative min-h-screen pb-20">
+    <div className="min-h-screen pb-20" style={{ background: 'var(--bg-main)' }}>
       <div className="px-6 pt-10 pb-4 flex items-center justify-between">
         <div>
           <h1 className="serif text-3xl font-light" style={{ background: 'linear-gradient(135deg, #f5f0eb 0%, #c9a0a0 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
@@ -112,137 +209,46 @@ export const Calendar = () => {
 
       <div className="px-4">
         {events.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="text-6xl mb-4">📅</div>
-            <p className="text-[var(--text-muted)]">Пока нет событий</p>
-            <p className="text-xs text-[var(--text-muted)] mt-2">Нажми + чтобы добавить</p>
+          <div className="text-center py-16">
+            <div className="text-5xl mb-3">📅</div>
+            <p className="text-[var(--text-muted)] text-sm">Пока нет событий</p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">Нажми + чтобы добавить</p>
           </div>
         ) : (
           <div className="space-y-2">
             {events.map((event, i) => (
               <motion.div
                 key={event.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className="rounded-lg p-3 flex items-center justify-between"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.03 }}
+                className="rounded-xl p-3 flex items-center gap-3"
                 style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
               >
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ background: `${getEventTypeColor(event.type)}20`, color: getEventTypeColor(event.type) }}
-                  >
-                    {getEventTypeIcon(event.type)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-medium text-[var(--text-primary)] truncate">{event.title}</h3>
-                    <p className="text-xs" style={{ color: getEventTypeColor(event.type) }}>
-                      {formatDate(event.date)}
-                    </p>
-                  </div>
+                <div
+                  className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ background: `${getEventTypeColor(event.type)}20`, color: getEventTypeColor(event.type) }}
+                >
+                  {getEventTypeIcon(event.type)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm font-medium text-[var(--text-primary)] truncate">{event.title}</h3>
+                  <p className="text-xs" style={{ color: getEventTypeColor(event.type) }}>
+                    {formatDate(event.date)}
+                  </p>
                 </div>
                 <button
                   onClick={() => handleDeleteEvent(event.id)}
-                  className="p-2 rounded-full hover:bg-red-500/10 transition-colors flex-shrink-0"
+                  className="p-2 rounded-full flex-shrink-0"
+                  style={{ background: 'rgba(239, 68, 68, 0.1)' }}
                 >
-                  <Trash2 size={14} className="text-red-500" />
+                  <Trash2 size={14} color="#ef4444" />
                 </button>
               </motion.div>
             ))}
           </div>
         )}
       </div>
-
-      <AnimatePresence>
-        {showForm && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40"
-              style={{ background: 'rgba(0, 0, 0, 0.5)' }}
-              onClick={() => setShowForm(false)}
-            />
-            
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="fixed bottom-0 left-0 right-0 z-50 rounded-t-2xl p-5"
-              style={{ background: 'var(--bg-main)', borderTop: '1px solid var(--border-soft)' }}
-            >
-              <div className="w-10 h-1 rounded-full mx-auto mb-4" style={{ background: 'var(--border-subtle)' }} />
-              
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="serif text-lg font-light text-[var(--text-primary)]">Новое событие</h3>
-                <button onClick={() => setShowForm(false)}>
-                  <X size={18} className="text-[var(--text-muted)]" />
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                <input
-                  type="date"
-                  value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg text-sm"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
-
-                <input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Название"
-                  className="w-full px-3 py-2.5 rounded-lg text-sm"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
-
-                <input
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Описание (необязательно)"
-                  className="w-full px-3 py-2.5 rounded-lg text-sm"
-                  style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
-                />
-
-                <div className="grid grid-cols-4 gap-2">
-                  {([
-                    { type: 'anniversary' as const, icon: <Heart size={12} /> },
-                    { type: 'birthday' as const, icon: <Cake size={12} /> },
-                    { type: 'plan' as const, icon: <Calendar size={12} /> },
-                    { type: 'other' as const, icon: <Calendar size={12} /> },
-                  ]).map(item => (
-                    <button
-                      key={item.type}
-                      onClick={() => setType(item.type)}
-                      className="py-2 rounded-lg flex items-center justify-center transition-all"
-                      style={{
-                        background: type === item.type ? 'var(--accent-burgundy)' : 'var(--bg-elevated)',
-                        border: type === item.type ? 'none' : '1px solid var(--border-subtle)',
-                        color: type === item.type ? 'white' : 'var(--text-primary)',
-                      }}
-                    >
-                      {item.icon}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  onClick={handleAddEvent}
-                  disabled={!title.trim() || !eventDate}
-                  className="w-full py-2.5 rounded-lg text-sm font-medium text-white disabled:opacity-50"
-                  style={{ background: 'var(--accent-burgundy)' }}
-                >
-                  Сохранить
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
     </div>
   );
 };
