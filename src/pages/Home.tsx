@@ -1,139 +1,177 @@
-import { motion } from 'framer-motion';
-import { useCountdown } from '@/hooks/useCountdown';
-import { countdownTarget } from '@/data/mock';
-import { Heart, Sparkles } from 'lucide-react';
-
-const CountdownUnit = ({ value, label, delay }: { value: number; label: string; delay: number }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ delay, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-    className="flex flex-col items-center"
-  >
-    <div
-      className="relative w-full flex items-center justify-center overflow-hidden"
-      style={{
-        aspectRatio: '1 / 1',
-        background: 'linear-gradient(145deg, rgba(139, 38, 53, 0.15) 0%, rgba(28, 28, 32, 0.8) 100%)',
-        border: '1px solid rgba(201, 160, 160, 0.15)',
-        borderRadius: 'var(--radius-lg)',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-      }}
-    >
-      <span
-        className="serif text-4xl font-light relative z-10"
-        style={{
-          background: 'linear-gradient(180deg, #f5f0eb 0%, #c9a0a0 100%)',
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-        }}
-      >
-        {String(value).padStart(2, '0')}
-      </span>
-    </div>
-    <span className="mt-3 text-[11px] uppercase tracking-[0.15em] text-[var(--text-secondary)] font-medium">
-      {label}
-    </span>
-  </motion.div>
-);
+import { useEffect, useState } from 'react';
+import { db } from '@/lib/firebase';
+import { doc, setDoc, getDoc, onSnapshot } from 'firebase/firestore';
 
 export const Home = () => {
-  const countdown = useCountdown(countdownTarget.date);
-  const targetDate = new Date(countdownTarget.date);
+  const [startDate, setStartDate] = useState<string>('');
+  const [editing, setEditing] = useState(false);
+  const [tempDate, setTempDate] = useState('');
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
-  const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-  const formatted = `${targetDate.getDate()} ${months[targetDate.getMonth()]}`;
+  // Загружаем дату из Firebase
+  useEffect(() => {
+    const docRef = doc(db, 'settings', 'relationship');
+    const unsubscribe = onSnapshot(docRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        setStartDate(data.startDate || '');
+        setTempDate(data.startDate || '');
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Обновляем счётчик каждую секунду
+  useEffect(() => {
+    if (!startDate) return;
+
+    const updateTimer = () => {
+      const start = new Date(startDate).getTime();
+      const now = new Date().getTime();
+      const diff = now - start;
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      setTimeLeft({ days, hours, minutes, seconds });
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [startDate]);
+
+  const handleSaveDate = async () => {
+    if (!tempDate) return;
+    try {
+      await setDoc(doc(db, 'settings', 'relationship'), { startDate: tempDate }, { merge: true });
+      setStartDate(tempDate);
+      setEditing(false);
+    } catch (error) {
+      console.error('Error saving date:', error);
+      alert('Ошибка сохранения');
+    }
+  };
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
 
   return (
-    <div className="min-h-full relative overflow-hidden">
-      <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[500px] pointer-events-none"
-        style={{
-          background: 'radial-gradient(circle, rgba(139, 38, 53, 0.25) 0%, transparent 60%)',
-          filter: 'blur(40px)',
-        }}
-      />
+    <div style={{ padding: '20px 16px 100px 16px', minHeight: '100vh', background: '#1a1a1f', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Заголовок */}
+      <h1 style={{ fontSize: '32px', fontWeight: 300, color: '#c9a0a0', margin: '0 0 8px 0', fontFamily: 'serif', textAlign: 'center' }}>
+        Наше время
+      </h1>
+      <p style={{ fontSize: '14px', color: '#888', margin: '0 0 40px 0', textAlign: 'center' }}>
+        {editing ? 'Выбери дату начала' : 'Сколько мы вместе'}
+      </p>
 
-      <div className="relative px-6 pt-10 pb-6">
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-2"
-        >
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <Heart size={14} fill="var(--accent-rose)" color="var(--accent-rose)" className="opacity-70" />
-            <span className="text-[11px] uppercase tracking-[0.3em] text-[var(--accent-rose)]">Наше время</span>
-            <Heart size={14} fill="var(--accent-rose)" color="var(--accent-rose)" className="opacity-70" />
-          </div>
-          <h1
-            className="serif text-3xl font-light leading-tight"
+      {/* Счётчик или форма редактирования */}
+      {!startDate || editing ? (
+        <div style={{ width: '100%', maxWidth: '320px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <input
+            type="date"
+            value={tempDate}
+            onChange={(e) => setTempDate(e.target.value)}
             style={{
-              background: 'linear-gradient(135deg, #f5f0eb 0%, #c9a0a0 100%)',
-              WebkitBackgroundClip: 'text',
-              backgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              width: '100%',
+              padding: '14px',
+              borderRadius: '12px',
+              background: '#24242a',
+              border: '1px solid #333',
+              color: 'white',
+              fontSize: '16px',
+              boxSizing: 'border-box',
+              textAlign: 'center',
+            }}
+          />
+          <button
+            onClick={handleSaveDate}
+            disabled={!tempDate}
+            style={{
+              width: '100%',
+              padding: '14px',
+              borderRadius: '12px',
+              background: '#8b2635',
+              border: 'none',
+              color: 'white',
+              fontSize: '14px',
+              fontWeight: 500,
+              cursor: 'pointer',
+              opacity: !tempDate ? 0.5 : 1,
             }}
           >
-            До нашей встречи
-          </h1>
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">{formatted}</p>
-        </motion.div>
-
-        <div className="mt-10 grid grid-cols-4 gap-3">
-          <CountdownUnit value={countdown.days} label="дней" delay={0.1} />
-          <CountdownUnit value={countdown.hours} label="часов" delay={0.2} />
-          <CountdownUnit value={countdown.minutes} label="минут" delay={0.3} />
-          <CountdownUnit value={countdown.seconds} label="секунд" delay={0.4} />
+            Сохранить дату
+          </button>
+          {startDate && (
+            <button
+              onClick={() => setEditing(false)}
+              style={{
+                width: '100%',
+                padding: '12px',
+                borderRadius: '12px',
+                background: 'transparent',
+                border: '1px solid #333',
+                color: '#888',
+                fontSize: '13px',
+                cursor: 'pointer',
+              }}
+            >
+              Отмена
+            </button>
+          )}
         </div>
+      ) : (
+        <div style={{ width: '100%', maxWidth: '320px' }}>
+          {/* Большие цифры */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
+            <div style={{ background: '#24242a', borderRadius: '12px', padding: '20px', textAlign: 'center', border: '1px solid #333' }}>
+              <div style={{ fontSize: '48px', fontWeight: 300, color: '#c9a0a0', lineHeight: 1 }}>{timeLeft.days}</div>
+              <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>дней</div>
+            </div>
+            <div style={{ background: '#24242a', borderRadius: '12px', padding: '20px', textAlign: 'center', border: '1px solid #333' }}>
+              <div style={{ fontSize: '48px', fontWeight: 300, color: '#c9a0a0', lineHeight: 1 }}>{timeLeft.hours}</div>
+              <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>часов</div>
+            </div>
+            <div style={{ background: '#24242a', borderRadius: '12px', padding: '20px', textAlign: 'center', border: '1px solid #333' }}>
+              <div style={{ fontSize: '48px', fontWeight: 300, color: '#c9a0a0', lineHeight: 1 }}>{timeLeft.minutes}</div>
+              <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>минут</div>
+            </div>
+            <div style={{ background: '#24242a', borderRadius: '12px', padding: '20px', textAlign: 'center', border: '1px solid #333' }}>
+              <div style={{ fontSize: '48px', fontWeight: 300, color: '#c9a0a0', lineHeight: 1 }}>{timeLeft.seconds}</div>
+              <div style={{ fontSize: '12px', color: '#888', marginTop: '8px' }}>секунд</div>
+            </div>
+          </div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.8, duration: 1 }}
-          className="mt-12 text-center"
-        >
-          <Sparkles size={16} className="mx-auto mb-3 text-[var(--accent-rose)] opacity-60" />
-          <p className="serif text-lg italic leading-relaxed px-4" style={{ color: 'var(--accent-rose-soft)' }}>
-            «Каждая секунда ожидания —<br />это маленькая встреча с тобой»
-          </p>
-        </motion.div>
+          {/* Дата начала */}
+          <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+            <p style={{ fontSize: '12px', color: '#888', margin: '0 0 4px 0' }}>С</p>
+            <p style={{ fontSize: '16px', color: '#c9a0a0', margin: 0, fontFamily: 'serif' }}>{formatDate(startDate)}</p>
+          </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1, duration: 0.6 }}
-          className="mt-12 grid grid-cols-2 gap-3"
-        >
-          <div
-            className="rounded-[var(--radius-lg)] p-5"
+          {/* Кнопка изменить дату */}
+          <button
+            onClick={() => setEditing(true)}
             style={{
-              background: 'linear-gradient(145deg, rgba(201, 160, 160, 0.08) 0%, rgba(28, 28, 32, 0.6) 100%)',
-              border: '1px solid rgba(201, 160, 160, 0.1)',
+              width: '100%',
+              padding: '12px',
+              borderRadius: '12px',
+              background: 'transparent',
+              border: '1px solid #333',
+              color: '#888',
+              fontSize: '13px',
+              cursor: 'pointer',
             }}
           >
-            <div className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2">Всего часов</div>
-            <div className="serif text-2xl text-[var(--text-primary)]">
-              {Math.floor(countdown.total / (1000 * 60 * 60)).toLocaleString('ru-RU')}
-            </div>
-            <div className="text-xs text-[var(--text-secondary)] mt-1">до встречи</div>
-          </div>
-          <div
-            className="rounded-[var(--radius-lg)] p-5"
-            style={{
-              background: 'linear-gradient(145deg, rgba(139, 38, 53, 0.12) 0%, rgba(28, 28, 32, 0.6) 100%)',
-              border: '1px solid rgba(139, 38, 53, 0.2)',
-            }}
-          >
-            <div className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)] mb-2">Наш прогресс</div>
-            <div className="serif text-2xl text-[var(--accent-rose)]">
-              {Math.max(0, Math.round((1 - countdown.total / (1000 * 60 * 60 * 24 * 30)) * 100))}%
-            </div>
-            <div className="text-xs text-[var(--text-secondary)] mt-1">времени прошло</div>
-          </div>
-        </motion.div>
-      </div>
+            Изменить дату
+          </button>
+        </div>
+      )}
     </div>
   );
 };
