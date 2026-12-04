@@ -268,27 +268,78 @@ export const Home = () => {
         </div>
 
         {/* Кнопка настроек */}
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+  <button
+    onClick={() => setShowSettings(!showSettings)}
+    style={{
+      flex: 1,
+      padding: '12px',
+      borderRadius: '12px',
+      background: 'rgba(255,255,255,0.03)',
+      border: '1px solid rgba(255,255,255,0.08)',
+      color: 'rgba(255,255,255,0.7)',
+      fontSize: '13px',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '8px',
+    }}
+  >
+    ⚙️ Таймеры
+  </button>
+  <button
+    onClick={() => setShowThemePicker(!showThemePicker)}
+    style={{
+      flex: 1,
+      padding: '12px',
+      borderRadius: '12px',
+      background: 'rgba(255,255,255,0.03)',
+      border: '1px solid rgba(255,255,255,0.08)',
+      color: 'rgba(255,255,255,0.7)',
+      fontSize: '13px',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '8px',
+    }}
+  >
+    🎨 Тема
+  </button>
+</div>
+
+{showThemePicker && (
+  <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '16px', padding: '16px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px', backdropFilter: 'blur(20px)' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+      <span style={{ color: '#c9a0a0', fontSize: '15px', fontWeight: 500 }}>Выбери тему</span>
+      <button onClick={() => setShowThemePicker(false)} style={{ background: 'none', border: 'none', color: '#888', fontSize: '18px', cursor: 'pointer', padding: '4px 8px' }}>✕</button>
+    </div>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+      {themes.map(t => (
         <button
-          onClick={() => setShowSettings(!showSettings)}
+          key={t.id}
+          onClick={() => onThemeChange(t.id)}
           style={{
-            width: '100%',
-            padding: '12px',
+            padding: '16px',
             borderRadius: '12px',
-            background: 'rgba(255,255,255,0.03)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            color: 'rgba(255,255,255,0.7)',
-            fontSize: '13px',
+            background: themeId === t.id ? 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)' : 'rgba(255,255,255,0.03)',
+            border: themeId === t.id ? 'none' : '1px solid rgba(255,255,255,0.08)',
             cursor: 'pointer',
-            marginBottom: '20px',
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: 'center',
             gap: '8px',
             transition: 'all 0.3s ease',
           }}
         >
-          ⚙️ Настроить отображение таймеров
+          <span style={{ fontSize: '28px' }}>{t.icon}</span>
+          <span style={{ color: themeId === t.id ? 'white' : 'rgba(255,255,255,0.7)', fontSize: '12px', fontWeight: 500 }}>{t.name}</span>
         </button>
+      ))}
+    </div>
+  </div>
+)}
 
         {/* Панель настроек */}
         {showSettings && (
