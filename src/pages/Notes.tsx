@@ -2,35 +2,66 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Pin, X } from 'lucide-react';
 import { Note } from '@/types';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
 
 export const Notes = () => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Пока без Firebase — просто локальные данные
-    setNotes([]);
+    const q = query(collection(db, 'notes'), orderBy('createdAt', 'desc'));
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const notesData: Note[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          title: data.title,
+          content: data.content,
+          date: data.createdAt?.toDate().toISOString().split('T')[0] || new Date().toISOString().split('T')[0],
+          author: data.author || 'me',
+          pinned: data.pinned || false,
+        };
+      });
+      setNotes(notesData);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (!title.trim() || !content.trim()) return;
-    
-    const newNote: Note = {
-      id: String(Date.now()),
-      title,
-      content,
-      date: new Date().toISOString().split('T')[0],
-      author: 'me',
-      pinned: false,
-    };
-    
-    setNotes([newNote, ...notes]);
-    setTitle('');
-    setContent('');
-    setShowForm(false);
+
+    try {
+      await addDoc(collection(db, 'notes'), {
+        title,
+        content,
+        author: 'me',
+        pinned: false,
+        createdAt: new Date(),
+      });
+
+      setTitle('');
+      setContent('');
+      setShowForm(false);
+    } catch (error) {
+      console.error('Error saving note:', error);
+      alert('Ошибка сохранения: ' + (error as Error).message);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <p className="text-[var(--text-secondary)]">Загрузка...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="relative">
