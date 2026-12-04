@@ -52,7 +52,7 @@ export const AuthGate = ({ children }: AuthGateProps) => {
             Это приложение только для своих. Откройте его через нашего Telegram-бота.
           </p>
           <a
-            href="https://t.me/nashe_vremya_bot"
+            href="https://t.me/nashe_vremya_app_bot"
             className="inline-block px-6 py-3 rounded-full text-sm font-medium text-white"
             style={{ background: 'linear-gradient(135deg, var(--accent-burgundy) 0%, var(--accent-burgundy-deep) 100%)' }}
           >
