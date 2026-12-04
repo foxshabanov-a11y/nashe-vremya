@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Layout } from '@/components/Layout';
 import { PageTransition } from '@/components/PageTransition';
+import { WelcomeAnimation } from '@/components/WelcomeAnimation';
 import { Home } from '@/pages/Home';
 import { Photos } from '@/pages/Photos';
 import { Notes } from '@/pages/Notes';
@@ -27,6 +28,9 @@ export const App = () => {
 
   return (
     <AuthGate>
+      {/* Анимация приветствия (только для неё) */}
+      <WelcomeAnimation />
+      
       <Layout activePage={activePage} onNavigate={setActivePage}>
         <AnimatePresence mode="wait">
           <PageTransition pageKey={activePage}>
