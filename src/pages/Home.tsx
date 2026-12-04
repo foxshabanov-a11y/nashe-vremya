@@ -2,8 +2,14 @@ import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { getTelegramUser, getUserName } from '@/lib/auth';
+import { Theme, themes } from '@/lib/themes';
 
-export const Home = () => {
+interface HomeProps {
+  theme: Theme;
+  onThemeChange: (id: string) => void;
+}
+
+export const Home = ({ theme, onThemeChange }: HomeProps) => {
   const currentUser = getTelegramUser();
   const userId = currentUser?.id ? String(currentUser.id) : 'me';
 
@@ -21,15 +27,13 @@ export const Home = () => {
   const [meetingElapsed, setMeetingElapsed] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [eventReached, setEventReached] = useState(false);
 
-  // Настройки видимости для текущего пользователя
   const [showCountdown, setShowCountdown] = useState(true);
   const [showTogether, setShowTogether] = useState(true);
   const [showMeeting, setShowMeeting] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
+  const [showThemePicker, setShowThemePicker] = useState(false);
 
-  // Загружаем даты и настройки
   useEffect(() => {
-    // Общие даты
     const docRef = doc(db, 'settings', 'relationship');
     const unsubDates = onSnapshot(docRef, (docSnap) => {
       if (docSnap.exists()) {
@@ -43,7 +47,6 @@ export const Home = () => {
       }
     });
 
-    // Настройки текущего пользователя
     const userRef = doc(db, 'settings', `user_${userId}`);
     const unsubUser = onSnapshot(userRef, (docSnap) => {
       if (docSnap.exists()) {
@@ -60,7 +63,6 @@ export const Home = () => {
     };
   }, [userId]);
 
-  // Таймеры
   useEffect(() => {
     const updateTimers = () => {
       const now = new Date().getTime();
@@ -174,11 +176,8 @@ export const Home = () => {
     <div style={{ marginBottom: '20px' }}>
       <div style={{ textAlign: 'center', marginBottom: '16px' }}>
         <p style={{ fontSize: '11px', color: '#888', margin: '0 0 6px 0', textTransform: 'uppercase', letterSpacing: '2px', fontWeight: 600 }}>{label}</p>
-        {dateStr && (
-          <p style={{ fontSize: '16px', color: 'white', margin: 0, fontFamily: 'serif', textShadow: '0 2px 10px rgba(201, 160, 160, 0.3)' }}>{formatDate(dateStr)}</p>
-        )}
+        {dateStr && <p style={{ fontSize: '16px', color: 'white', margin: 0, fontFamily: 'serif', textShadow: '0 2px 10px rgba(201, 160, 160, 0.3)' }}>{formatDate(dateStr)}</p>}
       </div>
-
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '10px' }}>
         {[
           { value: time.days, label: 'дней' },
@@ -193,10 +192,7 @@ export const Home = () => {
           </div>
         ))}
       </div>
-
-      <button onClick={onEdit} style={{ width: '100%', padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', fontSize: '12px', cursor: 'pointer', marginTop: '12px', backdropFilter: 'blur(10px)' }}>
-        ✏️ Изменить дату
-      </button>
+      <button onClick={onEdit} style={{ width: '100%', padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', fontSize: '12px', cursor: 'pointer', marginTop: '12px', backdropFilter: 'blur(10px)' }}>✏️ Изменить дату</button>
     </div>
   );
 
@@ -218,31 +214,8 @@ export const Home = () => {
   const Toggle = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) => (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)', marginBottom: '10px' }}>
       <span style={{ color: 'white', fontSize: '14px' }}>{label}</span>
-      <button
-        onClick={() => onChange(!checked)}
-        style={{
-          width: '52px',
-          height: '28px',
-          borderRadius: '14px',
-          background: checked ? 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)' : '#333',
-          border: 'none',
-          cursor: 'pointer',
-          position: 'relative',
-          transition: 'all 0.3s ease',
-          padding: 0,
-        }}
-      >
-        <div style={{
-          width: '22px',
-          height: '22px',
-          borderRadius: '50%',
-          background: 'white',
-          position: 'absolute',
-          top: '3px',
-          left: checked ? '27px' : '3px',
-          transition: 'left 0.3s ease',
-          boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-        }} />
+      <button onClick={() => onChange(!checked)} style={{ width: '52px', height: '28px', borderRadius: '14px', background: checked ? 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)' : '#333', border: 'none', cursor: 'pointer', position: 'relative', transition: 'all 0.3s ease', padding: 0 }}>
+        <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'white', position: 'absolute', top: '3px', left: checked ? '27px' : '3px', transition: 'left 0.3s ease', boxShadow: '0 2px 6px rgba(0,0,0,0.3)' }} />
       </button>
     </div>
   );
@@ -250,7 +223,6 @@ export const Home = () => {
   return (
     <div style={{ padding: '24px 16px 100px 16px', minHeight: '100vh', background: 'linear-gradient(180deg, #0f0f14 0%, #1a1a1f 50%, #0f0f14 100%)', position: 'relative', overflow: 'hidden' }}>
       <div style={{ position: 'absolute', top: '-50%', left: '-50%', width: '200%', height: '200%', background: 'radial-gradient(circle at 20% 30%, rgba(139, 38, 53, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 70%, rgba(201, 160, 160, 0.1) 0%, transparent 50%)', pointerEvents: 'none', animation: 'pulse 8s ease-in-out infinite' }} />
-
       <style>{`@keyframes pulse { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }`}</style>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
@@ -267,81 +239,13 @@ export const Home = () => {
           <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.5)', margin: 0, letterSpacing: '1px' }}>Три наших отсчёта</p>
         </div>
 
-        {/* Кнопка настроек */}
+        {/* Две кнопки настроек */}
         <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-  <button
-    onClick={() => setShowSettings(!showSettings)}
-    style={{
-      flex: 1,
-      padding: '12px',
-      borderRadius: '12px',
-      background: 'rgba(255,255,255,0.03)',
-      border: '1px solid rgba(255,255,255,0.08)',
-      color: 'rgba(255,255,255,0.7)',
-      fontSize: '13px',
-      cursor: 'pointer',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '8px',
-    }}
-  >
-    ⚙️ Таймеры
-  </button>
-  <button
-    onClick={() => setShowThemePicker(!showThemePicker)}
-    style={{
-      flex: 1,
-      padding: '12px',
-      borderRadius: '12px',
-      background: 'rgba(255,255,255,0.03)',
-      border: '1px solid rgba(255,255,255,0.08)',
-      color: 'rgba(255,255,255,0.7)',
-      fontSize: '13px',
-      cursor: 'pointer',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: '8px',
-    }}
-  >
-    🎨 Тема
-  </button>
-</div>
+          <button onClick={() => setShowSettings(!showSettings)} style={{ flex: 1, padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>⚙️ Таймеры</button>
+          <button onClick={() => setShowThemePicker(!showThemePicker)} style={{ flex: 1, padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>🎨 Тема</button>
+        </div>
 
-{showThemePicker && (
-  <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '16px', padding: '16px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px', backdropFilter: 'blur(20px)' }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-      <span style={{ color: '#c9a0a0', fontSize: '15px', fontWeight: 500 }}>Выбери тему</span>
-      <button onClick={() => setShowThemePicker(false)} style={{ background: 'none', border: 'none', color: '#888', fontSize: '18px', cursor: 'pointer', padding: '4px 8px' }}>✕</button>
-    </div>
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-      {themes.map(t => (
-        <button
-          key={t.id}
-          onClick={() => onThemeChange(t.id)}
-          style={{
-            padding: '16px',
-            borderRadius: '12px',
-            background: themeId === t.id ? 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)' : 'rgba(255,255,255,0.03)',
-            border: themeId === t.id ? 'none' : '1px solid rgba(255,255,255,0.08)',
-            cursor: 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '8px',
-            transition: 'all 0.3s ease',
-          }}
-        >
-          <span style={{ fontSize: '28px' }}>{t.icon}</span>
-          <span style={{ color: themeId === t.id ? 'white' : 'rgba(255,255,255,0.7)', fontSize: '12px', fontWeight: 500 }}>{t.name}</span>
-        </button>
-      ))}
-    </div>
-  </div>
-)}
-
-        {/* Панель настроек */}
+        {/* Панель настроек таймеров */}
         {showSettings && (
           <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '16px', padding: '16px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px', backdropFilter: 'blur(20px)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
@@ -352,6 +256,24 @@ export const Home = () => {
             <Toggle label="⏳ До события" checked={showCountdown} onChange={(v) => { setShowCountdown(v); handleToggleTimer('showCountdown', v); }} />
             <Toggle label="💖 Мы вместе" checked={showTogether} onChange={(v) => { setShowTogether(v); handleToggleTimer('showTogether', v); }} />
             <Toggle label="🌸 Со дня знакомства" checked={showMeeting} onChange={(v) => { setShowMeeting(v); handleToggleTimer('showMeeting', v); }} />
+          </div>
+        )}
+
+        {/* Панель выбора темы */}
+        {showThemePicker && (
+          <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '16px', padding: '16px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px', backdropFilter: 'blur(20px)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <span style={{ color: '#c9a0a0', fontSize: '15px', fontWeight: 500 }}>Выбери тему</span>
+              <button onClick={() => setShowThemePicker(false)} style={{ background: 'none', border: 'none', color: '#888', fontSize: '18px', cursor: 'pointer', padding: '4px 8px' }}>✕</button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              {themes.map(t => (
+                <button key={t.id} onClick={() => onThemeChange(t.id)} style={{ padding: '16px', borderRadius: '12px', background: t.id === 'dark-rose' && true ? 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)' : 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', transition: 'all 0.3s ease' }}>
+                  <span style={{ fontSize: '28px' }}>{t.icon}</span>
+                  <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '12px', fontWeight: 500 }}>{t.name}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -422,12 +344,11 @@ export const Home = () => {
           </div>
         )}
 
-        {/* Если все таймеры выключены */}
         {!showCountdown && !showTogether && !showMeeting && (
           <div style={{ textAlign: 'center', padding: '40px 20px' }}>
             <div style={{ fontSize: '48px', marginBottom: '12px' }}>⚙️</div>
             <p style={{ color: '#888', fontSize: '14px', margin: 0 }}>Все таймеры скрыты</p>
-            <p style={{ color: '#666', fontSize: '12px', marginTop: '8px' }}>Нажми "Настроить" выше, чтобы включить</p>
+            <p style={{ color: '#666', fontSize: '12px', marginTop: '8px' }}>Нажми "⚙️ Таймеры" выше, чтобы включить</p>
           </div>
         )}
       </div>
