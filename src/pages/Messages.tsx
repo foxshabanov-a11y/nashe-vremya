@@ -1,9 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
-import { Send } from 'lucide-react';
-import { getTelegramUser, getUserAvatar, getUserInitials, getUserName } from '@/lib/auth';
+import { getTelegramUser, getUserAvatar, getUserName } from '@/lib/auth';
 
 interface Message {
   id: string;
@@ -23,7 +21,6 @@ export const Messages = () => {
 
   useEffect(() => {
     const q = query(collection(db, 'messages'), orderBy('createdAt', 'asc'));
-    
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const messagesData: Message[] = snapshot.docs.map(doc => {
         const data = doc.data();
@@ -38,7 +35,6 @@ export const Messages = () => {
       });
       setMessages(messagesData);
     });
-
     return () => unsubscribe();
   }, []);
 
@@ -48,7 +44,6 @@ export const Messages = () => {
 
   const handleSend = async () => {
     if (!text.trim() || sending) return;
-
     setSending(true);
     try {
       await addDoc(collection(db, 'messages'), {
@@ -89,13 +84,7 @@ export const Messages = () => {
         <img
           src={url}
           alt={name}
-          style={{
-            width: `${size}px`,
-            height: `${size}px`,
-            borderRadius: '50%',
-            objectFit: 'cover',
-            border: '2px solid rgba(201, 160, 160, 0.3)',
-          }}
+          style={{ width: `${size}px`, height: `${size}px`, borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(201, 160, 160, 0.3)' }}
         />
       );
     }
@@ -119,95 +108,91 @@ export const Messages = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#1a1a1f' }}>
+    <div style={{ padding: '20px 16px 100px 16px', minHeight: '100vh', background: '#1a1a1f' }}>
       {/* Заголовок */}
-      <div style={{ padding: '20px 16px 12px 16px', flexShrink: 0 }}>
+      <div style={{ marginBottom: '20px' }}>
         <h1 style={{ fontSize: '28px', fontWeight: 300, color: '#c9a0a0', margin: '0 0 4px 0', fontFamily: 'serif' }}>Письма</h1>
         <p style={{ fontSize: '12px', color: '#888', margin: 0 }}>Наш личный мессенджер</p>
       </div>
 
       {/* Сообщения */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '0 12px 12px 12px' }}>
+      <div style={{ marginBottom: '16px' }}>
         {messages.length === 0 ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '56px', marginBottom: '12px' }}>💌</div>
-              <p style={{ color: '#888', fontSize: '14px', margin: 0 }}>Пока нет сообщений</p>
-              <p style={{ color: '#666', fontSize: '12px', marginTop: '8px' }}>Напиши первое!</p>
-            </div>
+          <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+            <div style={{ fontSize: '56px', marginBottom: '12px' }}>💌</div>
+            <p style={{ color: '#888', fontSize: '14px', margin: 0 }}>Пока нет сообщений</p>
+            <p style={{ color: '#666', fontSize: '12px', marginTop: '8px' }}>Напиши первое внизу!</p>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <AnimatePresence>
-              {messages.map((message) => {
-                const me = isMe(message.author);
-                return (
-                  <motion.div
-                    key={message.id}
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.2 }}
-                    style={{
-                      display: 'flex',
-                      justifyContent: me ? 'flex-end' : 'flex-start',
-                      alignItems: 'flex-end',
-                      gap: '8px',
-                    }}
-                  >
-                    {!me && (
-                      <Avatar url={message.authorAvatar} name={message.authorName || 'Ты'} size={28} />
-                    )}
-                    <div style={{ maxWidth: '75%' }}>
-                      <div
-                        style={{
-                          padding: '10px 14px',
-                          borderRadius: '16px',
-                          borderBottomRightRadius: me ? '4px' : '16px',
-                          borderBottomLeftRadius: me ? '16px' : '4px',
-                          background: me
-                            ? 'linear-gradient(135deg, #8b2635 0%, #a03040 100%)'
-                            : '#24242a',
-                          border: me ? 'none' : '1px solid #333',
-                        }}
-                      >
-                        <p style={{
-                          fontSize: '14px',
-                          color: me ? 'white' : '#eee',
-                          margin: 0,
-                          whiteSpace: 'pre-wrap',
-                          wordBreak: 'break-word',
-                          lineHeight: 1.4,
-                        }}>
-                          {message.text}
-                        </p>
-                      </div>
+            {messages.map((message) => {
+              const me = isMe(message.author);
+              return (
+                <div
+                  key={message.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: me ? 'flex-end' : 'flex-start',
+                    alignItems: 'flex-end',
+                    gap: '8px',
+                  }}
+                >
+                  {!me && <Avatar url={message.authorAvatar} name={message.authorName || 'Ты'} size={28} />}
+                  <div style={{ maxWidth: '75%' }}>
+                    <div
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: '16px',
+                        borderBottomRightRadius: me ? '4px' : '16px',
+                        borderBottomLeftRadius: me ? '16px' : '4px',
+                        background: me
+                          ? 'linear-gradient(135deg, #8b2635 0%, #a03040 100%)'
+                          : '#24242a',
+                        border: me ? 'none' : '1px solid #333',
+                      }}
+                    >
                       <p style={{
-                        fontSize: '10px',
-                        color: '#666',
-                        margin: '4px 4px 0 0',
-                        textAlign: me ? 'right' : 'left',
+                        fontSize: '14px',
+                        color: me ? 'white' : '#eee',
+                        margin: 0,
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                        lineHeight: 1.4,
                       }}>
-                        {formatTime(message.createdAt)}
+                        {message.text}
                       </p>
                     </div>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
+                    <p style={{
+                      fontSize: '10px',
+                      color: '#666',
+                      margin: '4px 4px 0 0',
+                      textAlign: me ? 'right' : 'left',
+                    }}>
+                      {formatTime(message.createdAt)}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
             <div ref={messagesEndRef} />
           </div>
         )}
       </div>
 
-      {/* Поле ввода */}
-      <div style={{ padding: '8px 12px 20px 12px', background: '#1a1a1f', borderTop: '1px solid #333', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', background: '#24242a', borderRadius: '12px', padding: '8px', border: '1px solid #333' }}>
+      {/* Поле ввода — В ПОТОКЕ, не fixed! */}
+      <div style={{
+        background: '#24242a',
+        borderRadius: '12px',
+        padding: '12px',
+        border: '1px solid #333',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px' }}>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="Напиши что-нибудь..."
-            rows={1}
+            rows={2}
             style={{
               flex: 1,
               padding: '10px',
@@ -217,18 +202,18 @@ export const Messages = () => {
               color: 'white',
               fontSize: '14px',
               resize: 'none',
-              maxHeight: '120px',
               outline: 'none',
               fontFamily: 'inherit',
+              minHeight: '44px',
             }}
           />
           <button
             onClick={handleSend}
             disabled={!text.trim() || sending}
             style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '20px',
+              width: '44px',
+              height: '44px',
+              borderRadius: '22px',
               background: 'linear-gradient(135deg, #8b2635 0%, #a03040 100%)',
               border: 'none',
               color: 'white',
@@ -238,9 +223,10 @@ export const Messages = () => {
               justifyContent: 'center',
               flexShrink: 0,
               opacity: (!text.trim() || sending) ? 0.5 : 1,
+              fontSize: '18px',
             }}
           >
-            <Send size={18} />
+            ➤
           </button>
         </div>
       </div>
