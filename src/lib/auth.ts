@@ -19,13 +19,10 @@ export function getTelegramUser(): TelegramUser | null {
 export function getUserAvatar(size: 'small' | 'medium' | 'large' = 'medium'): string | null {
   const user = getTelegramUser();
   if (!user?.photo_url) return null;
-  
-  // Telegram даёт URL вида https://t.me/i/userpic/... 
-  // Можно менять размер через параметры
   return user.photo_url;
 }
 
-// Получаем инициалы для fallback (если нет аватарки)
+// Получаем инициалы для fallback
 export function getUserInitials(): string {
   const user = getTelegramUser();
   if (!user?.first_name) return '?';
@@ -51,7 +48,14 @@ export async function checkUserAccess(telegramId: number): Promise<boolean> {
     console.error('Error checking user:', error);
     return false;
   }
-  // Получаем тему пользователя из localStorage (быстрый доступ)
+}
+
+// Проверяем, открыто ли приложение внутри Telegram
+export function isInsideTelegram(): boolean {
+  return !!(window as any).Telegram?.WebApp;
+}
+
+// Получаем тему пользователя из localStorage
 export function getUserTheme(): string {
   return localStorage.getItem('user_theme') || 'dark-rose';
 }
@@ -59,10 +63,4 @@ export function getUserTheme(): string {
 // Сохраняем тему в localStorage
 export function setUserTheme(themeId: string): void {
   localStorage.setItem('user_theme', themeId);
-}
-}
-
-// Проверяем, открыто ли приложение внутри Telegram
-export function isInsideTelegram(): boolean {
-  return !!(window as any).Telegram?.WebApp;
 }
