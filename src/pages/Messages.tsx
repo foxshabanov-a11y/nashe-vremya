@@ -1,47 +1,166 @@
-import { motion } from 'framer-motion';
-import { useState } from 'react';
-import { mockMessages } from '@/data/mock';
-import { Send, Feather } from 'lucide-react';
-import { Message } from '@/types';
+import { useEffect, useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { Send } from 'lucide-react';
+import { getTelegramUser } from '@/lib/auth';
+
+interface Message {
+  id: string;
+  text: string;
+  author: string;
+  createdAt: Date;
+}
 
 export const Messages = () => {
-  const [messages, setMessages] = useState<Message[]>(mockMessages);
-  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const currentUser = getTelegramUser();
 
-  const handleSend = () => {
-    if (!input.trim()) return;
-    setMessages([{ id: String(Date.now()), content: input, date: new Date().toISOString(), author: 'me', read: false }, ...messages]);
-    setInput('');
+  // Загружаем сообщения из базы в реальном времени
+  useEffect(() => {
+    const q = query(collection(db, 'messages'), orderBy('createdAt', 'asc'));
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const messagesData: Message[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          text: data.text,
+          author: data.author || 'me',
+          createdAt: data.createdAt?.toDate() || new Date(),
+        };
+      });
+      setMessages(messagesData);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Прокрутка вниз при новом сообщении
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!text.trim() || sending) return;
+
+    setSending(true);
+    try {
+      await addDoc(collection(db, 'messages'), {
+        text: text.trim(),
+        author: currentUser?.id ? String(currentUser.id) : 'me',
+        createdAt: new Date(),
+      });
+
+      setText('');
+    } catch (error) {
+      console.error('Error sending message:', error);
+      alert('Ошибка отправки');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  const formatTime = (date: Date) => {
+    return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const isMe = (author: string) => {
+    if (!currentUser?.id) return author === 'me';
+    return author === String(currentUser.id);
   };
 
   return (
-    <div className="flex flex-col h-full relative">
-      <div className="px-6 pt-10 pb-4">
-        <div className="flex items-center gap-2 mb-1">
-          <Feather size={16} className="text-[var(--accent-rose)]" />
-          <span className="text-[11px] uppercase tracking-[0.3em] text-[var(--accent-rose)]">Послания</span>
-        </div>
-        <h1 className="serif text-3xl font-light" style={{ background: 'linear-gradient(135deg, #f5f0eb 0%, #c9a0a0 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Письма друг другу</h1>
+    <div className="flex flex-col h-screen">
+      {/* Заголовок */}
+      <div className="px-6 pt-10 pb-4 flex-shrink-0">
+        <h1 className="serif text-3xl font-light" style={{ background: 'linear-gradient(135deg, #f5f0eb 0%, #c9a0a0 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          Письма
+        </h1>
+        <p className="text-xs text-[var(--text-secondary)] mt-1">Наш личный мессенджер</p>
       </div>
 
-      <div className="flex-1 px-4 space-y-3 overflow-y-auto">
-        {messages.map((msg, i) => {
-          const isMe = msg.author === 'me';
-          return (
-            <motion.div key={msg.id} initial={{ opacity: 0, x: isMe ? 20 : -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-              <div className="max-w-[85%] rounded-[var(--radius-lg)] p-4" style={{ background: isMe ? 'linear-gradient(135deg, var(--accent-burgundy) 0%, var(--accent-burgundy-deep) 100%)' : 'var(--bg-card)', border: isMe ? 'none' : '1px solid var(--border-subtle)' }}>
-                <p className="serif text-base leading-relaxed" style={{ color: isMe ? '#f5f0eb' : 'var(--text-primary)' }}>{msg.content}</p>
-              </div>
-            </motion.div>
-          );
-        })}
+      {/* Сообщения */}
+      <div className="flex-1 overflow-y-auto px-4 pb-4">
+        {messages.length === 0 ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center">
+              <div className="text-6xl mb-4">💌</div>
+              <p className="text-[var(--text-muted)]">Пока нет сообщений</p>
+              <p className="text-xs text-[var(--text-muted)] mt-2">Напиши первое!</p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <AnimatePresence>
+              {messages.map((message) => {
+                const me = isMe(message.author);
+                return (
+                  <motion.div
+                    key={message.id}
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.2 }}
+                    className={`flex ${me ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[75%] px-4 py-2.5 rounded-2xl ${
+                        me
+                          ? 'rounded-br-sm'
+                          : 'rounded-bl-sm'
+                      }`}
+                      style={{
+                        background: me
+                          ? 'linear-gradient(135deg, var(--accent-burgundy) 0%, var(--accent-burgundy-deep) 100%)'
+                          : 'var(--bg-card)',
+                        border: me ? 'none' : '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <p className="text-sm text-white whitespace-pre-wrap break-words" style={{ color: me ? 'white' : 'var(--text-primary)' }}>
+                        {message.text}
+                      </p>
+                      <p className={`text-[10px] mt-1 ${me ? 'text-white/60' : 'text-[var(--text-muted)]'}`}>
+                        {formatTime(message.createdAt)}
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+            <div ref={messagesEndRef} />
+          </div>
+        )}
       </div>
 
-      <div className="px-4 pt-3 pb-2 border-t border-[var(--border-subtle)]">
-        <div className="flex items-center gap-2 rounded-[var(--radius-lg)] p-2 pl-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
-          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSend()} placeholder="Напиши письмо..." className="flex-1 py-2 text-sm placeholder:text-[var(--text-muted)]" />
-          <button onClick={handleSend} disabled={!input.trim()} className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-40" style={{ background: 'linear-gradient(135deg, var(--accent-burgundy) 0%, var(--accent-burgundy-deep) 100%)' }}>
-            <Send size={16} color="white" />
+      {/* Поле ввода */}
+      <div className="flex-shrink-0 px-4 pb-6 pt-2" style={{ background: 'var(--bg-main)' }}>
+        <div className="flex items-end gap-2 rounded-[var(--radius-lg)] p-2" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-soft)' }}>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="Напиши что-нибудь..."
+            rows={1}
+            className="flex-1 px-3 py-2 rounded-[var(--radius-sm)] text-sm resize-none max-h-32"
+            style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)' }}
+          />
+          <button
+            onClick={handleSend}
+            disabled={!text.trim() || sending}
+            className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 disabled:opacity-50"
+            style={{ background: 'linear-gradient(135deg, var(--accent-burgundy) 0%, var(--accent-burgundy-deep) 100%)' }}
+          >
+            <Send size={18} color="white" />
           </button>
         </div>
       </div>
