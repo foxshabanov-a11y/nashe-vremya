@@ -51,6 +51,15 @@ export async function checkUserAccess(telegramId: number): Promise<boolean> {
     console.error('Error checking user:', error);
     return false;
   }
+  // Получаем тему пользователя из localStorage (быстрый доступ)
+export function getUserTheme(): string {
+  return localStorage.getItem('user_theme') || 'dark-rose';
+}
+
+// Сохраняем тему в localStorage
+export function setUserTheme(themeId: string): void {
+  localStorage.setItem('user_theme', themeId);
+}
 }
 
 // Проверяем, открыто ли приложение внутри Telegram
