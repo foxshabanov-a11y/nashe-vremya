@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { db } from '@/lib/firebase';
-import { doc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, onSnapshot, getDoc } from 'firebase/firestore';
 import { getTelegramUser, getUserName } from '@/lib/auth';
 import { Theme, themes } from '@/lib/themes';
 
@@ -8,6 +8,9 @@ interface HomeProps {
   theme: Theme;
   onThemeChange: (id: string) => void;
 }
+
+// ВАША ДАТА ЗНАКОМСТВА
+const DEFAULT_MEETING_DATE = '2023-08-14';
 
 export const Home = ({ theme, onThemeChange }: HomeProps) => {
   const currentUser = getTelegramUser();
@@ -33,8 +36,8 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
   const [showSettings, setShowSettings] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
 
-  // Ref для предотвращения закрытия формы
   const formRef = useRef<HTMLDivElement>(null);
+  const meetingDateInitialized = useRef(false);
 
   useEffect(() => {
     const docRef = doc(db, 'settings', 'relationship');
@@ -59,6 +62,28 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
         setShowMeeting(data.showMeeting !== false);
       }
     });
+
+    // Устанавливаем дату знакомства, если её ещё нет в базе
+    const initializeMeetingDate = async () => {
+      if (meetingDateInitialized.current) return;
+      meetingDateInitialized.current = true;
+
+      try {
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (!data.meetingDate) {
+            await setDoc(docRef, { meetingDate: DEFAULT_MEETING_DATE }, { merge: true });
+          }
+        } else {
+          await setDoc(docRef, { meetingDate: DEFAULT_MEETING_DATE });
+        }
+      } catch (error) {
+        console.error('Error setting meeting date:', error);
+      }
+    };
+
+    initializeMeetingDate();
 
     return () => {
       unsubDates();
@@ -169,7 +194,6 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
     return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
-  // Универсальная форма даты — МАКСИМАЛЬНО ЗАЩИЩЁННАЯ от закрытия
   const EditForm = ({ tempDate, setTempDate, onSave, onCancel }: {
     tempDate: string;
     setTempDate: (v: string) => void;
@@ -179,12 +203,9 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
     <div 
       ref={formRef}
       style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)' }}
-      // Блокируем ВСЕ события, которые могут закрыть форму
       onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
       onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
       onTouchStart={(e) => { e.stopPropagation(); }}
-      onFocus={(e) => { e.stopPropagation(); }}
-      onBlur={(e) => { e.stopPropagation(); }}
     >
       <input 
         type="date" 
@@ -193,8 +214,6 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
         onClick={(e) => { e.stopPropagation(); }}
         onMouseDown={(e) => { e.stopPropagation(); }}
         onTouchStart={(e) => { e.stopPropagation(); }}
-        onFocus={(e) => { e.stopPropagation(); }}
-        onBlur={(e) => { e.stopPropagation(); }}
         style={{ width: '100%', padding: '14px', borderRadius: '10px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.15)', color: 'white', fontSize: '15px', boxSizing: 'border-box', textAlign: 'center', outline: 'none' }} 
       />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
@@ -267,7 +286,6 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
       <style>{`@keyframes pulse { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }`}</style>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
-        {/* Заголовок */}
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
             <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '24px', fontWeight: 600, border: '3px solid rgba(201, 160, 160, 0.4)', boxShadow: '0 4px 15px rgba(139, 38, 53, 0.4)' }}>
@@ -280,13 +298,11 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
           <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.5)', margin: 0, letterSpacing: '1px' }}>Три наших отсчёта</p>
         </div>
 
-        {/* Две кнопки настроек */}
         <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
           <button onClick={() => setShowSettings(!showSettings)} style={{ flex: 1, padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>⚙️ Таймеры</button>
           <button onClick={() => setShowThemePicker(!showThemePicker)} style={{ flex: 1, padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.7)', fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>🎨 Тема</button>
         </div>
 
-        {/* Панель настроек таймеров */}
         {showSettings && (
           <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '16px', padding: '16px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px', backdropFilter: 'blur(20px)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
@@ -300,7 +316,6 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
           </div>
         )}
 
-        {/* Панель выбора темы */}
         {showThemePicker && (
           <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '16px', padding: '16px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px', backdropFilter: 'blur(20px)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
@@ -318,7 +333,6 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
           </div>
         )}
 
-        {/* ТАЙМЕР 1: До события */}
         {showCountdown && (
           <div style={{ background: 'linear-gradient(135deg, rgba(139, 38, 53, 0.1) 0%, rgba(36, 36, 42, 0.8) 100%)', borderRadius: '20px', padding: '20px', border: '1px solid rgba(201, 160, 160, 0.2)', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.1)', backdropFilter: 'blur(20px)', marginBottom: '20px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -341,7 +355,6 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
           </div>
         )}
 
-        {/* ТАЙМЕР 2: Мы вместе */}
         {showTogether && (
           <div style={{ background: 'linear-gradient(135deg, rgba(201, 160, 160, 0.1) 0%, rgba(36, 36, 42, 0.8) 100%)', borderRadius: '20px', padding: '20px', border: '1px solid rgba(201, 160, 160, 0.15)', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.1)', backdropFilter: 'blur(20px)', marginBottom: '20px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -363,7 +376,6 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
           </div>
         )}
 
-        {/* ТАЙМЕР 3: Со дня знакомства */}
         {showMeeting && (
           <div style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(36, 36, 42, 0.8) 100%)', borderRadius: '20px', padding: '20px', border: '1px solid rgba(245, 158, 11, 0.15)', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255,255,255,0.1)', backdropFilter: 'blur(20px)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
