@@ -16,6 +16,53 @@ interface Photo {
   createdAt: Date;
 }
 
+// Сжимаем фото перед загрузкой
+const compressImage = (file: File, maxWidth = 1200, quality = 0.8): Promise<Blob> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error('Canvas не поддерживается'));
+        return;
+      }
+
+      // Масштабируем, сохраняя пропорции
+      let width = img.width;
+      let height = img.height;
+      if (width > maxWidth) {
+        height = (height * maxWidth) / width;
+        width = maxWidth;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(img, 0, 0, width, height);
+      URL.revokeObjectURL(url);
+
+      canvas.toBlob(
+        (blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Ошибка сжатия'));
+        },
+        'image/jpeg',
+        quality
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Ошибка загрузки изображения'));
+    };
+
+    img.src = url;
+  });
+};
+
 export const Photos = () => {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -48,14 +95,25 @@ export const Photos = () => {
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) setSelectedFile(file);
+    if (file) {
+      // Проверяем размер (макс 10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        alert('Фото слишком большое. Максимум 10MB.');
+        return;
+      }
+      setSelectedFile(file);
+    }
   };
 
   const handleAdd = async () => {
     if (!selectedFile) return;
     setUploading(true);
     try {
-      const result = await uploadImage(selectedFile);
+      // Сжимаем фото перед загрузкой
+      const compressedBlob = await compressImage(selectedFile);
+      const compressedFile = new File([compressedBlob], selectedFile.name, { type: 'image/jpeg' });
+      
+      const result = await uploadImage(compressedFile);
       await addDoc(collection(db, 'photos'), {
         imageUrl: result.secure_url,
         publicId: result.public_id,
@@ -122,7 +180,6 @@ export const Photos = () => {
             ref={fileInputRef} 
             type="file" 
             accept="image/*" 
-            capture="environment" 
             onChange={handleFileSelect} 
             style={{ display: 'none' }} 
           />
@@ -138,7 +195,7 @@ export const Photos = () => {
             ) : (
               <>
                 <span style={{ fontSize: '32px' }}>📸</span>
-                <span>Нажми, чтобы сфотографировать</span>
+                <span>Выбрать фото или сфотографировать</span>
               </>
             )}
           </button>
