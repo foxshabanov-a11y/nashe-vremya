@@ -166,6 +166,44 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
     return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
+  // Универсальная форма даты, которая не закрывается на мобильных
+  const EditForm = ({ tempDate, setTempDate, onSave, onCancel, defaultText }: {
+    tempDate: string;
+    setTempDate: (v: string) => void;
+    onSave: () => void;
+    onCancel: () => void;
+    defaultText: string;
+  }) => (
+    <div 
+      style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)' }}
+      onClick={(e) => e.stopPropagation()} // Защита от закрытия при клике внутри
+    >
+      <input 
+        type="date" 
+        value={tempDate} 
+        onChange={(e) => setTempDate(e.target.value)} 
+        // onMouseDown предотвращает потерю фокуса на iOS
+        onMouseDown={(e) => e.stopPropagation()}
+        style={{ width: '100%', padding: '14px', borderRadius: '10px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.15)', color: 'white', fontSize: '15px', boxSizing: 'border-box', textAlign: 'center', outline: 'none' }} 
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+        <button 
+          onClick={(e) => { e.stopPropagation(); onSave(); }} 
+          disabled={!tempDate} 
+          style={{ padding: '12px', borderRadius: '10px', background: 'linear-gradient(135deg, #8b2635 0%, #a03040 100%)', border: 'none', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer', opacity: !tempDate ? 0.5 : 1, boxShadow: '0 4px 15px rgba(139, 38, 53, 0.4)' }}
+        >
+          ✓ Сохранить
+        </button>
+        <button 
+          onClick={(e) => { e.stopPropagation(); onCancel(); }} 
+          style={{ padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)', fontSize: '13px', cursor: 'pointer' }}
+        >
+          ✕ Отмена
+        </button>
+      </div>
+    </div>
+  );
+
   const TimerBlock = ({ label, time, dateStr, onEdit, gradient }: {
     label: string;
     time: { days: number; hours: number; minutes: number; seconds: number };
@@ -192,22 +230,12 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
           </div>
         ))}
       </div>
-      <button onClick={onEdit} style={{ width: '100%', padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', fontSize: '12px', cursor: 'pointer', marginTop: '12px', backdropFilter: 'blur(10px)' }}>✏️ Изменить дату</button>
-    </div>
-  );
-
-  const EditForm = ({ tempDate, setTempDate, onSave, onCancel }: {
-    tempDate: string;
-    setTempDate: (v: string) => void;
-    onSave: () => void;
-    onCancel: () => void;
-  }) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)' }}>
-      <input type="date" value={tempDate} onChange={(e) => setTempDate(e.target.value)} style={{ width: '100%', padding: '14px', borderRadius: '10px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.15)', color: 'white', fontSize: '15px', boxSizing: 'border-box', textAlign: 'center', outline: 'none' }} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-        <button onClick={onSave} disabled={!tempDate} style={{ padding: '12px', borderRadius: '10px', background: 'linear-gradient(135deg, #8b2635 0%, #a03040 100%)', border: 'none', color: 'white', fontSize: '13px', fontWeight: 600, cursor: 'pointer', opacity: !tempDate ? 0.5 : 1, boxShadow: '0 4px 15px rgba(139, 38, 53, 0.4)' }}>✓ Сохранить</button>
-        <button onClick={onCancel} style={{ padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)', fontSize: '13px', cursor: 'pointer' }}>✕ Отмена</button>
-      </div>
+      <button 
+        onClick={(e) => { e.stopPropagation(); onEdit(); }} 
+        style={{ width: '100%', padding: '12px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', fontSize: '12px', cursor: 'pointer', marginTop: '12px', backdropFilter: 'blur(10px)' }}
+      >
+        ✏️ Изменить дату
+      </button>
     </div>
   );
 
@@ -268,7 +296,7 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               {themes.map(t => (
-                <button key={t.id} onClick={() => onThemeChange(t.id)} style={{ padding: '16px', borderRadius: '12px', background: t.id === 'dark-rose' && true ? 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)' : 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', transition: 'all 0.3s ease' }}>
+                <button key={t.id} onClick={() => onThemeChange(t.id)} style={{ padding: '16px', borderRadius: '12px', background: t.id === 'dark-rose' ? 'linear-gradient(135deg, #8b2635 0%, #c9a0a0 100%)' : 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', transition: 'all 0.3s ease' }}>
                   <span style={{ fontSize: '28px' }}>{t.icon}</span>
                   <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '12px', fontWeight: 500 }}>{t.name}</span>
                 </button>
@@ -288,7 +316,7 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
               {eventReached && <span style={{ fontSize: '11px', color: '#4ade80', background: 'rgba(74, 222, 128, 0.1)', padding: '4px 10px', borderRadius: '20px', border: '1px solid rgba(74, 222, 128, 0.3)' }}>🎉 Наступило!</span>}
             </div>
             {editingTarget ? (
-              <EditForm tempDate={tempTarget} setTempDate={setTempTarget} onSave={handleSaveTarget} onCancel={() => setEditingTarget(false)} />
+              <EditForm tempDate={tempTarget} setTempDate={setTempTarget} onSave={handleSaveTarget} onCancel={() => setEditingTarget(false)} defaultText="Выбрать дату" />
             ) : targetDate ? (
               <TimerBlock label="Осталось" time={countdown} dateStr={targetDate} onEdit={() => setEditingTarget(true)} gradient="linear-gradient(135deg, rgba(139, 38, 53, 0.3) 0%, rgba(160, 48, 64, 0.2) 100%)" />
             ) : (
@@ -310,7 +338,7 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
               </div>
             </div>
             {editingStart ? (
-              <EditForm tempDate={tempStart} setTempDate={setTempStart} onSave={handleSaveStart} onCancel={() => setEditingStart(false)} />
+              <EditForm tempDate={tempStart} setTempDate={setTempStart} onSave={handleSaveStart} onCancel={() => setEditingStart(false)} defaultText="Выбрать дату" />
             ) : startDate ? (
               <TimerBlock label="Прошло" time={elapsed} dateStr={startDate} onEdit={() => setEditingStart(true)} gradient="linear-gradient(135deg, rgba(201, 160, 160, 0.25) 0%, rgba(160, 128, 128, 0.15) 100%)" />
             ) : (
@@ -332,7 +360,7 @@ export const Home = ({ theme, onThemeChange }: HomeProps) => {
               </div>
             </div>
             {editingMeeting ? (
-              <EditForm tempDate={tempMeeting} setTempDate={setTempMeeting} onSave={handleSaveMeeting} onCancel={() => setEditingMeeting(false)} />
+              <EditForm tempDate={tempMeeting} setTempDate={setTempMeeting} onSave={handleSaveMeeting} onCancel={() => setEditingMeeting(false)} defaultText="Выбрать дату" />
             ) : meetingDate ? (
               <TimerBlock label="Прошло" time={meetingElapsed} dateStr={meetingDate} onEdit={() => setEditingMeeting(true)} gradient="linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(217, 119, 6, 0.15) 100%)" />
             ) : (
